@@ -1,0 +1,32 @@
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { AuthProvider, useAuth } from './auth';
+import AuthPage from './AuthPage';
+import './index.css';
+function Dashboard() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  return <section><h1 className="text-2xl font-bold">Welcome, {user.name}</h1><p className="text-slate-400">Signed in as {user.role}.</p></section>;
+}
+function App() {
+  const { user, loading, error, restore, logout } = useAuth();
+  if (loading) return <p role="status" className="p-6">Loading…</p>;
+  if (error) return <div role="alert" className="p-6">{error} <button onClick={restore} className="underline">Retry</button></div>;
+  return (
+    <>
+      <nav className="flex justify-between border-b border-slate-800 bg-slate-900 p-4">
+        <Link to="/" className="font-black text-amber-400">KRIKBUZZ LIVE</Link>
+        {user ? <button onClick={logout}>Log out</button> : <Link to="/login">Log in</Link>}
+      </nav>
+      <main className="mx-auto max-w-4xl p-4">
+        <Routes>
+          <Route path="/login" element={<AuthPage key="l" mode="login" />} />
+          <Route path="/signup" element={<AuthPage key="s" mode="signup" />} />
+          <Route path="/" element={<Dashboard />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById('root')).render(<BrowserRouter><AuthProvider><App /></AuthProvider></BrowserRouter>);
