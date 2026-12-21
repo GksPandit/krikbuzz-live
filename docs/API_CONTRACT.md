@@ -15,7 +15,7 @@ Transcribed from a low-resolution screenshot: verify against the original.
 | POST /api/matches/:id/ask | {question} | {answer} | planned |
 | POST /api/matches/:id/simulate | admin only | | planned |
 
-Bearer token auth. Roles: fan, admin. Added by us: GET /api/auth/me.
+Bearer token auth. Roles: fan, admin. Added by us: GET /api/auth/me, GET /api/admin/me (admin only).
 
 ## Requirements
 - M1 auth, roles enforced on server. M2 sequenced stored balls; runs, wickets, overs (legal balls), run rate.

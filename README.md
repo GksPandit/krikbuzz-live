@@ -11,7 +11,14 @@ Frontend:
 
     cd frontend && npm install && cp .env.example .env && npm run dev
 
-Admin: `npm run make-admin -- you@example.com`. Tests: `npm test` (both in backend).
+Tests: `npm test` (in backend).
+
+## Admin account
+Sign up in the app first, then in PowerShell, from the `backend` folder:
+
+    node --env-file=.env scripts/make-admin.js you@example.com
+
+Reload the app (or log in again). Admins land on `/admin`; `GET /api/admin/me` returns 403 to fans.
 
 ## Environment
 Backend: MONGODB_URI, JWT_SECRET, CLIENT_ORIGIN, PORT. Frontend: VITE_API_URL.
