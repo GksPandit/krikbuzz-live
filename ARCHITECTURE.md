@@ -1,13 +1,23 @@
 # Architecture
-Implemented: auth, roles, User model, React auth shell. Everything else is planned.
+Implemented: auth, roles, live engine, WebSocket replay, match centre. Predictions, chat and AI are planned.
 ```mermaid
 flowchart LR
   UI[React] -->|REST + JWT| API[Express] --> DB[(MongoDB)]
-  Sim[Simulator - planned] --> DB
-  Sim -.-> WS[WebSocket hub - planned] -.-> UI
+  Sim[Simulator] --> DB
+  Sim --> WS[WebSocket hub] --> UI
   API -.planned.-> AI[Gemini]
 ```
 REST: route → validator → auth → controller → model.
+
+## Live flow (implemented)
+Engine claims a 10 s lease on the match, builds the ball, saves it, broadcasts it, then updates the match scorecard.
+The unique (matchId, seq) index rejects duplicates.
+
+## Reconnect (implemented)
+The client sends its last seq. The server subscribes it first, buffers new balls, sends saved balls after that seq,
+then flushes the buffer, skipping any already sent. The client ignores old seq and reconnects on a gap or silence.
+
+Limit: broadcasting is in-process, so run one server instance (Redis pub/sub is needed for more).
 
 ## Collections
 - users (built): name, email (unique), passwordHash, role

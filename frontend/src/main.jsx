@@ -3,12 +3,13 @@ import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
 import AuthPage from './AuthPage';
 import AdminDashboard from './AdminDashboard';
+import MatchCentre from './MatchCentre';
 import './index.css';
 function Dashboard() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
   if (user.role === 'admin') return <Navigate to="/admin" replace />;
-  return <section><h1 className="text-2xl font-bold">Welcome, {user.name}</h1><p className="text-slate-400">Signed in as {user.role}.</p></section>;
+  return <MatchCentre />;
 }
 function App() {
   const { user, loading, error, restore, logout } = useAuth();
@@ -25,6 +26,7 @@ function App() {
           <Route path="/login" element={<AuthPage key="l" mode="login" />} />
           <Route path="/signup" element={<AuthPage key="s" mode="signup" />} />
           <Route path="/" element={<Dashboard />} />
+          <Route path="/live" element={user ? <MatchCentre /> : <Navigate to="/login" replace />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

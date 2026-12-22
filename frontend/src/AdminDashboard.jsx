@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from './auth';
 import { api, message } from './api';
+import MatchControls from './MatchControls';
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -20,6 +21,7 @@ export default function AdminDashboard() {
     <section>
       <h1 className="text-2xl font-bold">Admin dashboard</h1>
       <p className="text-slate-400">{admin.name}, signed in as {admin.role}.</p>
+      <MatchControls />
     </section>
   );
 }

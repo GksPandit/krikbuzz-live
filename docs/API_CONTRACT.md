@@ -6,16 +6,22 @@ Transcribed from a low-resolution screenshot: verify against the original.
 | GET /api/health | | {"status":"ok"} | built |
 | POST /api/auth/signup | {email,password,name} | {token,user} | built |
 | POST /api/auth/login | {email,password} | {token,user} | built |
-| GET /api/matches | | | planned |
-| GET /api/matches/:id/balls?since=seq | | {balls:[...]} with seq | planned |
-| WS /ws?matchId=:id&since=seq | | JSON, type "ball", increasing integer seq | planned |
+| GET /api/matches | | | built |
+| GET /api/matches/:id/balls?since=seq | | {balls:[...]} with seq | built |
+| WS /ws?matchId=:id&since=seq | | JSON, type "ball", increasing integer seq | built |
 | POST /api/matches/:id/predictions | {innings,over,bucket}: 0-5, 6-10, 11+ | | planned |
 | GET /api/matches/:id/leaderboard | | | planned |
 | POST /api/matches/:id/chat | {text} | abuse: 422 | planned |
 | POST /api/matches/:id/ask | {question} | {answer} | planned |
-| POST /api/matches/:id/simulate | admin only | | planned |
+| POST /api/matches/:id/simulate | admin only | | built |
 
 Bearer token auth. Roles: fan, admin. Added by us: GET /api/auth/me, GET /api/admin/me (admin only).
+
+## Day 2 (built)
+GET /api/matches, GET /api/matches/:id/balls, WS /ws and POST /api/matches/:id/simulate.
+The original gives no simulate body or match-creation endpoint. Our assumption: simulate takes
+{action:"start"|"stop", teams:[a,b]}, both optional; an unknown id with teams creates the match.
+/api/matches returns {matches:[{id,teams,status,innings,score,lastSeq}]} (our shape).
 
 ## Requirements
 - M1 auth, roles enforced on server. M2 sequenced stored balls; runs, wickets, overs (legal balls), run rate.
