@@ -14,6 +14,7 @@ export function createHub(store) {
     ws.on('pong', () => { ws.alive = true; });
     // Subscribe BEFORE reading history; hold live balls until replay is sent.
     ws.matchId = id;
+    ws.chat = q.get('chat') === '1'; // chat events go only to clients that ask, so ball-only clients see just balls
     ws.queue = [];
     clients.add(ws);
     try {
@@ -21,7 +22,7 @@ export function createHub(store) {
       let last = since ?? 0;
       if (since !== null)
         for (const b of await store.since(id, since)) { ws.send(JSON.stringify(wire(b))); last = b.seq; }
-      for (const b of ws.queue) if (b.seq > last) ws.send(JSON.stringify(b));
+      for (const b of ws.queue) if (b.type !== 'ball' || b.seq > last) ws.send(JSON.stringify(b));
       ws.queue = null;
     } catch { ws.close(1011, 'Replay failed'); }
   }
@@ -35,6 +36,14 @@ export function createHub(store) {
         }
       }, 30000);
       server.on('close', () => clearInterval(beat));
+    },
+    broadcastEvent(matchId, event) {
+      const text = JSON.stringify(event);
+      for (const ws of clients) {
+        if (ws.matchId !== matchId || !ws.chat) continue;
+        if (ws.queue) ws.queue.push(event);
+        else if (ws.readyState === ws.OPEN) ws.send(text);
+      }
     },
     broadcast(ball) {
       const msg = wire(ball), text = JSON.stringify(msg);

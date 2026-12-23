@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { nextBall, inningsOver } from './score.js';
 
-export function createEngine(store, broadcast, ms = 2500) {
+export function createEngine(store, broadcast, ms = 2500, afterBall) {
   const owner = randomUUID();
   const runners = new Map(); // one runner per match in this process
 
@@ -23,6 +23,7 @@ export function createEngine(store, broadcast, ms = 2500) {
         prev = ball;
         broadcast(ball);
         await store.saveState(id, ball);
+        afterBall?.(ball).catch(e => console.error('settle failed:', e.message)); // never blocks the feed
       } catch (e) {
         prev = undefined;
         console.error('tick failed:', e.message);

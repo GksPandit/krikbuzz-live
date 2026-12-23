@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, message } from './api';
+import Predict from './Predict';
+import Leaderboard from './Leaderboard';
+import Chat from './Chat';
 
 const WS = (import.meta.env.VITE_API_URL ?? 'http://localhost:4000').replace(/^http/, 'ws');
 
-function useFeed(match) {
+function useFeed(match, onEvent) {
   const [balls, setBalls] = useState([]);
   const [status, setStatus] = useState('Connecting…');
   useEffect(() => {
@@ -19,11 +22,12 @@ function useFeed(match) {
     }
     const watch = () => { clearTimeout(watchdog); watchdog = setTimeout(reconnect, 10000); };
     function open() {
-      ws = new WebSocket(`${WS}/ws?matchId=${match.id}&since=${last}`);
+      ws = new WebSocket(`${WS}/ws?matchId=${match.id}&since=${last}&chat=1`);
       ws.onopen = () => { delay = 500; setStatus('Connected'); watch(); };
       ws.onclose = reconnect;
       ws.onmessage = e => {
         const b = JSON.parse(e.data);
+        if (b.type !== 'ball') return onEvent.current?.(b); // chat events
         watch();
         if (b.seq <= last) return;
         if (b.seq > last + 1) return reconnect(); // gap: replay from last
@@ -40,7 +44,8 @@ function useFeed(match) {
 const label = b => b.wicket ? 'W' : b.extra ?? b.runs;
 
 function Live({ match }) {
-  const { balls, status } = useFeed(match);
+  const chatEvents = useRef(null);
+  const { balls, status } = useFeed(match, chatEvents);
   const latest = balls[0];
   const score = latest?.score ?? match.score;
   const batting = match.teams[((latest?.innings ?? match.innings) - 1) % 2];
@@ -57,6 +62,9 @@ function Live({ match }) {
       <ul aria-label="Recent balls" className="flex gap-2 overflow-x-auto">
         {balls.slice(0, 12).reverse().map(b => <li key={b.seq} className="min-w-10 rounded-full bg-slate-800 p-2 text-center">{label(b)}</li>)}
       </ul>
+      <Predict match={match} score={latest?.score} latest={latest} />
+      <Leaderboard matchId={match.id} />
+      <Chat matchId={match.id} status={status} handlerRef={chatEvents} />
       <h2 className="font-bold">Commentary</h2>
       <ol className="divide-y divide-slate-800">
         {balls.map(b => <li key={b.seq} className="py-2"><b className="mr-2 text-amber-300">{b.over}.{b.ball}</b>{b.commentary}</li>)}

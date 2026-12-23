@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './auth';
 import AuthPage from './AuthPage';
 import AdminDashboard from './AdminDashboard';
 import MatchCentre from './MatchCentre';
+import Logo from './Logo';
 import './index.css';
 function Dashboard() {
   const { user } = useAuth();
@@ -18,7 +19,7 @@ function App() {
   return (
     <>
       <nav className="flex justify-between border-b border-slate-800 bg-slate-900 p-4">
-        <Link to="/" className="font-black text-amber-400">KRIKBUZZ LIVE</Link>
+        <Link to="/" aria-label="Krikbuzz Live home"><Logo /></Link>
         {user ? <button onClick={logout}>Log out</button> : <Link to="/login">Log in</Link>}
       </nav>
       <main className="mx-auto max-w-4xl p-4">
