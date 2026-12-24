@@ -12,6 +12,9 @@ import { afterBall } from './services/predictions.js';
 import { createModerator } from './services/moderation.js';
 import { createHub } from './services/hub.js';
 import { createEngine } from './services/engine.js';
+import { createGemini } from './services/gemini.js';
+import { createCommentator } from './services/commentary.js';
+import { createCricketApi } from './services/cricketApi.js';
 import { createApp } from './app.js';
 
 dns.setServers(['8.8.8.8', '1.1.1.1']); // Atlas SRV lookup fix
@@ -19,9 +22,16 @@ const env = loadEnv();
 await mongoose.connect(env.uri);
 await Promise.all([User, Match, BallEvent, Prediction, ChatMessage].map(m => m.init())); // indexes first
 const hub = createHub(mongoStore);
-const engine = createEngine(mongoStore, hub.broadcast, 2500, ball => afterBall(mongoStore, ball));
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+console.log(!env.cricketKey ? '[cricket] CRICKET_API_KEY not set: real-world data is off, demo matches only'
+  : GUID.test(env.cricketKey) ? '[cricket] provider key loaded'
+  : '[cricket] CRICKET_API_KEY is set but is not in the expected GUID format: check for quotes, spaces or a partial copy');
+const gemini = createGemini({ apiKey: env.geminiKey, model: env.geminiModel, timeoutMs: env.geminiTimeoutMs, thinking: env.geminiThinking });
+const commentator = createCommentator({ store: mongoStore, emit: hub.broadcastEvent, gemini, watchers: hub.watchers, enabled: env.aiCommentary });
+const engine = createEngine(mongoStore, hub.broadcast, 2500, ball => { commentator.generate(ball); return afterBall(mongoStore, ball); });
 const moderator = createModerator({ apiKey: env.geminiKey, model: env.geminiModel, timeoutMs: env.geminiTimeoutMs, thinking: env.geminiThinking });
-const server = createServer(createApp({ users: userRepo, secret: env.secret, origin: env.origin, store: mongoStore, engine, emit: hub.broadcastEvent, moderator, chatLimits: { max: env.chatMax } }));
+const server = createServer(createApp({ users: userRepo, secret: env.secret, origin: env.origin, store: mongoStore, engine, emit: hub.broadcastEvent, moderator, chatLimits: { max: env.chatMax }, gemini, askLimits: { max: env.askMax },
+  cricketApi: createCricketApi({ apiKey: env.cricketKey, baseUrl: env.cricketBase, dailyBudget: env.cricketBudget, matchPages: env.cricketPages, seriesIds: env.cricketSeries }) }));
 hub.attach(server);
 await engine.resume();
 server.listen(env.port, () => console.log(`API on ${env.port}`));

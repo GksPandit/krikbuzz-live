@@ -37,6 +37,7 @@ export function createHub(store) {
       }, 30000);
       server.on('close', () => clearInterval(beat));
     },
+    watchers: matchId => [...clients].filter(ws => ws.matchId === matchId).length,
     broadcastEvent(matchId, event) {
       const text = JSON.stringify(event);
       for (const ws of clients) {

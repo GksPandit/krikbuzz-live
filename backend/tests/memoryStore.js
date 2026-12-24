@@ -20,6 +20,8 @@ export function memoryStore() {
     addChat: async m => { const row = { _id: String(chat.length + 1), createdAt: new Date(), deleted: false, ...m }; chat.push(row); return row; },
     chatHistory: async (m, n) => chat.filter(c => c.matchId === m && !c.deleted).slice(-n),
     deleteChat: async (m, id) => { const c = chat.find(x => x._id === id && x.matchId === m && !x.deleted); if (c) c.deleted = true; return !!c; },
+    ballsFrom: async (id, inn) => balls.filter(b => b.matchId === id && b.innings >= inn),
+    setCommentary: async (m, seq, text) => { const b = balls.find(x => x.matchId === m && x.seq === seq); if (b) Object.assign(b, { commentary: text, commentarySource: 'ai' }); },
     leaderboard: async m => {
       const by = {};
       for (const p of preds.filter(x => x.matchId === m && x.scoredAt)) {

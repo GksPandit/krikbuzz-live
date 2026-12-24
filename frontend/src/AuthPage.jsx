@@ -7,7 +7,7 @@ export default function AuthPage({ mode }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const signup = mode === 'signup';
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace />;
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError('');
     try { await sign(mode, Object.fromEntries(new FormData(e.target))); }

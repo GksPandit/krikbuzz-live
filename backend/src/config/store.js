@@ -15,6 +15,8 @@ export const mongoStore = {
   addChat: async m => (await ChatMessage.create(m)).toObject(),
   chatHistory: async (matchId, limit) => (await ChatMessage.find({ matchId, deleted: false }).sort({ createdAt: -1 }).limit(limit).lean()).reverse(),
   deleteChat: async (matchId, id) => (await ChatMessage.updateOne({ _id: id, matchId, deleted: false }, { deleted: true }).catch(() => ({ modifiedCount: 0 }))).modifiedCount === 1,
+  ballsFrom: (id, innings) => BallEvent.find({ matchId: id, innings: { $gte: innings } }, { _id: 0, state: 0 }).sort({ seq: 1 }).lean(),
+  setCommentary: (id, seq, text) => BallEvent.updateOne({ matchId: id, seq }, { commentary: text, commentarySource: 'ai' }),
   hasBall: async (id, innings, over) => !!(await BallEvent.exists({ matchId: id, innings, over })),
   overStats: async (id, innings, over) => {
     const [r] = await BallEvent.aggregate([{ $match: { matchId: id, innings, over } }, { $group: { _id: null, runs: { $sum: '$runs' } } }]);

@@ -3,6 +3,7 @@ import { api, message } from './api';
 import Predict from './Predict';
 import Leaderboard from './Leaderboard';
 import Chat from './Chat';
+import AskMatch from './AskMatch';
 
 const WS = (import.meta.env.VITE_API_URL ?? 'http://localhost:4000').replace(/^http/, 'ws');
 
@@ -27,6 +28,7 @@ function useFeed(match, onEvent) {
       ws.onclose = reconnect;
       ws.onmessage = e => {
         const b = JSON.parse(e.data);
+        if (b.type === 'commentary') return setBalls(list => list.map(x => x.seq === b.seq ? { ...x, commentary: b.text, commentarySource: 'ai' } : x));
         if (b.type !== 'ball') return onEvent.current?.(b); // chat events
         watch();
         if (b.seq <= last) return;
@@ -64,10 +66,11 @@ function Live({ match }) {
       </ul>
       <Predict match={match} score={latest?.score} latest={latest} />
       <Leaderboard matchId={match.id} />
+      <AskMatch matchId={match.id} />
       <Chat matchId={match.id} status={status} handlerRef={chatEvents} />
       <h2 className="font-bold">Commentary</h2>
       <ol className="divide-y divide-slate-800">
-        {balls.map(b => <li key={b.seq} className="py-2"><b className="mr-2 text-amber-300">{b.over}.{b.ball}</b>{b.commentary}</li>)}
+        {balls.map(b => <li key={b.seq} className="py-2"><b className="mr-2 text-amber-300">{b.over}.{b.ball}</b>{b.commentary}{b.commentarySource === 'ai' && <span className="ml-2 rounded bg-slate-800 px-1 text-xs text-amber-300">AI</span>}</li>)}
       </ol>
     </section>
   );

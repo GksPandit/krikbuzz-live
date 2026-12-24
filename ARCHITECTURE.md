@@ -1,39 +1,41 @@
 # Architecture
-Implemented: auth, roles, live engine, WebSocket replay, match centre. Predictions, chat and AI are planned.
 ```mermaid
 flowchart LR
-  UI[React] -->|REST + JWT| API[Express] --> DB[(MongoDB)]
-  Sim[Simulator] --> DB
-  Sim --> WS[WebSocket hub] --> UI
-  API -.planned.-> AI[Gemini]
+  UI[React app] -->|REST + JWT| API[Express]
+  UI <-->|WebSocket /ws| Hub[WS hub]
+  API --> DB[(MongoDB)]
+  Eng[Engine: simulator] -->|1 save| DB
+  Eng -->|2 broadcast| Hub
+  Eng -.->|async, never blocks| AI[Gemini: commentary, Q and A, moderation]
+  API -->|cached, budgeted| Prov[CricketData.org]
 ```
-REST: route → validator → auth → controller → model.
+Layers: route -> validator -> auth -> controller/service -> model. Services: `engine` (simulator), `score` (ball maths),
+`hub` (WebSocket), `predictions`, `moderation`, `gemini`, `commentary`, `qa`, `facts`, `scorecard`, `cricketApi`.
 
-## Live flow (implemented)
-Engine claims a 10 s lease on the match, builds the ball, saves it, broadcasts it, then updates the match scorecard.
-The unique (matchId, seq) index rejects duplicates.
+## Live ball flow
+The engine takes a 10 s database lease on the match (one simulator per match), builds the next ball from the previous one,
+**saves it** (unique index on matchId + seq), then broadcasts it once-serialised to every socket. Predictions are scored and
+AI commentary is requested afterwards, without awaiting them.
 
-## Reconnect (implemented)
-The client sends its last seq. The server subscribes it first, buffers new balls, sends saved balls after that seq,
-then flushes the buffer, skipping any already sent. The client ignores old seq and reconnects on a gap or silence.
+## Reconnect and replay
+A client connects with `since=<last seq>`. The server subscribes it first and buffers new balls, reads saved balls after `since`,
+sends them, then flushes the buffer skipping anything already sent. The client ignores old seq and reconnects on a gap or 10 s of silence.
+Chat and commentary events go only to sockets that connect with `&chat=1`; plain clients receive balls only.
 
-Limit: broadcasting is in-process, so run one server instance (Redis pub/sub is needed for more).
+## Data
+Collections: `users`, `matches` (teams, status, lease, scorecard), `ballevents` (unique matchId+seq, index matchId+innings),
+`predictions` (unique user+match+innings+over), `chatmessages` (soft delete).
+Scorecards and AI facts are computed from `ballevents` for the current game (two innings), so reads stay small.
 
-## Collections
-- users (built): name, email (unique), passwordHash, role
-- matches: teams, status, innings, score, currentOver
-- ballevents: matchId, seq, innings, over, ball, runs, extra, wicket, striker, nonStriker, bowler, ts, commentary. Unique (matchId, seq)
-- predictions: userId, matchId, innings, over, bucket, points. Unique (userId, matchId, innings, over)
-- chatmessages: matchId, userId, text, createdAt. Index (matchId, createdAt)
+## Grounded AI
+Code computes facts; Gemini sees only those. Answers and commentary are rejected if they contain a number or name that is not in the
+facts. Fallbacks: rule-based answers, template commentary, a basic chat filter.
 
-## Planned designs
-- Feed: validate, persist, broadcast.
-- Replay: subscribe and buffer, read balls after `since`, send, flush the buffer skipping sent seq.
-- Locking: server match state decides; the unique index stops duplicates.
-- AI: compute stats in code, give only those to the model, refuse otherwise; commentary async.
-- Scale: one instance runs the simulator; Redis pub/sub for more hubs.
+## Real-world data
+`cricketApi` calls CricketData.org with the key in the query string server-side only, caches by endpoint (match lists 10-30 min,
+player info 7 days), shares in-flight requests, keeps a daily hit budget (default 90 of the free 100), backs off after HTTP 429, and serves
+saved data (marked stale) when the provider fails. The browser only talks to `/api/cricket/*`.
 
-## Trade-offs
-- Token in localStorage: simple with split hosting, but readable by injected scripts.
-- Role read from DB per request: one extra query, immediate revocation.
-- No login rate limit yet.
+## Trade-offs and limits
+JWT in localStorage (simple, readable by injected scripts). One server instance: broadcast, rate limits and the provider cache are in memory
+(Redis would fix this). No login rate limit yet. Provider cache is lost on restart.

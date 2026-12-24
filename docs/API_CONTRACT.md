@@ -40,3 +40,12 @@ Auth and roles; feed and data model; realtime (50 clients, within 1 s, replay); 
 - Chat limit: N messages per 10 s; N and the status code unclear.
 - Point values per area; `user` fields; error format; simulate body.
 - No required tool names visible.
+
+## Built since Day 2 (our additions; the required contract above is unchanged)
+- `POST /api/matches/:id/predictions`, `GET .../predictions/me`, `GET .../leaderboard` -> `{leaderboard:[{rank,username,points,correct,total}]}`
+- `POST/GET /api/matches/:id/chat` (429 rate limit, 422 moderation, 409 repeat, 403 muted); admin: `DELETE .../chat/:messageId`, `POST .../chat/mute`
+- `POST /api/matches/:id/ask` -> `{answer, source, asOfBall}`
+- `GET /api/matches/:id/scorecard` -> innings with batting, bowling, fall of wickets, partnerships and result
+- `GET /api/cricket/status|matches|matches/:id|series|teams|players?search=|players/:id` (`matches/:id` adds `providerScorecard` for provider matches) (public, cached, 120 requests/min per IP).
+  `matches` accepts `state`, `team`, `series`, `date` and always returns `{matches, provider}` so simulator matches survive a provider outage.
+- WebSocket extras with `&chat=1`: `chat`, `chat_deleted`, `chat_muted`, `commentary`.
