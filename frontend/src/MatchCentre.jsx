@@ -5,7 +5,7 @@ import Leaderboard from './Leaderboard';
 import Chat from './Chat';
 import AskMatch from './AskMatch';
 
-const WS = (import.meta.env.VITE_API_URL ?? 'http://localhost:4000').replace(/^http/, 'ws');
+import { WS_URL as WS } from './config';
 
 function useFeed(match, onEvent) {
   const [balls, setBalls] = useState([]);

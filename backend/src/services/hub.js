@@ -27,8 +27,11 @@ export function createHub(store) {
     } catch { ws.close(1011, 'Replay failed'); }
   }
   return {
-    attach(server) {
-      new WebSocketServer({ server, path: '/ws', maxPayload: 1024 }).on('connection', connect);
+    attach(server, policy = { allowed: () => true }) {
+      new WebSocketServer({ server, path: '/ws', maxPayload: 1024,
+        // same allow-list as CORS; clients that send no Origin (scripts, load tests) still connect
+        verifyClient: (info, done) => (policy.allowed(info.origin) ? done(true) : done(false, 403, 'Origin not allowed')) })
+        .on('connection', connect);
       const beat = setInterval(() => {
         for (const ws of clients) {
           if (!ws.alive) { ws.terminate(); continue; }
